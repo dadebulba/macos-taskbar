@@ -57,7 +57,7 @@ private struct AppIcon: View {
 
 private struct PinnedButton: View {
     let app: PinnedApp
-    let model: WindowModel
+    @ObservedObject var model: WindowModel
 
     var body: some View {
         let windows = model.windows(of: app)
@@ -97,7 +97,7 @@ private struct PinnedButton: View {
 private struct TaskButton: View {
     let window: TaskWindow
     let isFocused: Bool
-    let model: WindowModel
+    @ObservedObject var model: WindowModel
 
     var body: some View {
         let appName = window.app.localizedName ?? "App"
