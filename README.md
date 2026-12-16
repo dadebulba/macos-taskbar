@@ -18,7 +18,7 @@ While Taskbar runs it hides the Dock. Quitting Taskbar (right-click any button â
 - One bar at the bottom of the main screen. It lists the windows on all monitors.
 - Each window gets a button with its app icon and title. Click a button to raise and focus that window. Click the focused window's button to minimize it.
 - Pin apps from the right-click menu â†’ *Pin to Taskbar*. A pinned app shows as an icon only. Clicking it launches the app, or cycles through its windows.
-- Unread badges are copied from the Dock, for example Slack's dot.
+- Unread badges (the red number or dot an app puts on its Dock icon, for example Slack's) show on its button, even though the Dock is hidden.
 - Hovering a button shows a label with the full title. Media apps (Spotify, Music, Podcasts, TV, VLC, IINA, QuickTime) also get prev / play-pause / next buttons. These send the system media keys, so they control whichever app is currently playing.
 - Maximized or tiled windows on the main screen are shrunk so they end above the bar.
 - The Dock is hidden while the bar runs. It is turned back on when you quit Taskbar normally.

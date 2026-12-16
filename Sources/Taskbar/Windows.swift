@@ -82,29 +82,33 @@ final class WindowModel: ObservableObject {
         } + found.keys.filter { !order.contains($0) }
         windows = order.compactMap { found[$0] }
         focused = focusedWindow()
-        badges = dockBadges()
+        badges = appBadges(apps)
     }
 
     func badge(for url: URL?) -> String? {
         url.flatMap { badges[$0.standardizedFileURL.path] }
     }
 
-    // Apps badge their Dock tile (e.g. Slack unread); the Dock exposes it as AXStatusLabel on each item.
-    private func dockBadges() -> [String: String] {
-        guard let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first
-        else { return [:] }
-        let axDock = AXUIElementCreateApplication(dock.processIdentifier)
-        AXUIElementSetMessagingTimeout(axDock, 0.25)
+    // The Dock-tile badge an app sets (e.g. Slack unread) lives in LaunchServices as "StatusLabel". There is no
+    // public API to read it, and the Dock's Accessibility tree doesn't reliably carry it while the Dock is hidden.
+    private func appBadges(_ apps: [NSRunningApplication]) -> [String: String] {
+        guard let asnCreate = Self.asnCreate, let copyItem = Self.copyItem else { return [:] }
         var result: [String: String] = [:]
-        for list in (attribute(axDock, kAXChildrenAttribute) as [AXUIElement]?) ?? [] {
-            for item in (attribute(list, kAXChildrenAttribute) as [AXUIElement]?) ?? [] {
-                guard let label: String = attribute(item, "AXStatusLabel"), !label.isEmpty,
-                      let url: URL = attribute(item, kAXURLAttribute) else { continue }
-                result[url.standardizedFileURL.path] = label
-            }
+        for app in apps {
+            guard let path = app.bundleURL?.standardizedFileURL.path,
+                  let asn = asnCreate(nil, app.processIdentifier)?.takeRetainedValue(),
+                  let info = copyItem(-2, asn, "StatusLabel" as CFString)?.takeRetainedValue() as? [String: Any],
+                  let label = info["label"] as? String, !label.isEmpty else { continue }
+            result[path] = label
         }
         return result
     }
+
+    private typealias ASNCreate = @convention(c) (CFAllocator?, pid_t) -> Unmanaged<CFTypeRef>?
+    private typealias CopyItem = @convention(c) (Int32, CFTypeRef, CFString) -> Unmanaged<CFTypeRef>?
+    private static let launchServices = dlopen("/System/Library/Frameworks/CoreServices.framework/CoreServices", RTLD_LAZY)
+    private static let asnCreate = dlsym(launchServices, "_LSASNCreateWithPid").map { unsafeBitCast($0, to: ASNCreate.self) }
+    private static let copyItem = dlsym(launchServices, "_LSCopyApplicationInformationItem").map { unsafeBitCast($0, to: CopyItem.self) }
 
     func click(_ window: TaskWindow) {
         if window.element == focused && !window.minimized {
